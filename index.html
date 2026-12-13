@@ -113,13 +113,22 @@ async function bagikan(file,teks,cadangan){
 const teksPengingat=(p,lms,h1)=>`Assalamu'alaikum ${PIC[p].nama}, izin mengingatkan untuk mengisi LM ${lms.map(l=>l.nama).join(' & ')} UP3 Bulungan tanggal ${tgl(h1)} di spreadsheet Dashboard UID Jaya ya (gambar terlampir). Terima kasih 🙏`;
 function rapikan(teks){
   const out=[];let diBullet=false;
+  const LMKATA=/p2tl|ap2t|kwh\s*meter|meter\s*tua|penyulang|permanen|temporer|jumlah\s*pelanggan|penambahan\s*pelanggan|daya\s*tersambung/i;
   for(const raw of teks.replace(/\r/g,'').replace(/ /g,' ').split('\n')){
     const ind=raw.replace(/\t/g,'    ').match(/^ */)[0].length, t=raw.trim();
     if(!t)continue;
-    const h=t.match(/^\*?\s*(kendala|action\s*perbaikan|action|tindak\s*lanjut)\s*\*?\s*:?\s*\*?\s*(.*)$/i);
-    if(h&&(/:/.test(t)||t.length<25)){
-      const judul=/^kendala/i.test(h[1])?'Kendala':'Action Perbaikan';
-      if(out.length)out.push('');out.push(`*${judul}* :`);if(h[2])out.push(h[2]);diBullet=false;continue}
+    // versi polos: tanpa * _ ~ dan nomor depan, untuk mengenali judul
+    const p=t.replace(/[*_~]/g,'').replace(/^\s*\d+\s*[.)]\s*/,'').trim();
+    // buang judul LM/gap yang ikut tertempel (judul sudah dibuat otomatis)
+    const isBullet=/^([•\-·▪–●◦]|\*\s)/.test(t);
+    if(!isBullet&&/\bgap\b/i.test(p)&&(/\d/.test(p)||/sbb|effort|detail/i.test(p)||LMKATA.test(p)))continue;
+    if(LMKATA.test(p)&&/sbb|detail effort/i.test(p))continue;
+    // buang salam & penutup
+    if(/^(assalamu|wa'?alaikum|yth\b|kepada\s*yth|bapak\s*(gm|sm)|ibu\s*sm|izin\s*menyampaikan|demikian|wassalam|terima\s*kasih|mohon\s*arahan)/i.test(p))continue;
+    const h=p.match(/^(kendala|action\s*perbaikan|action|tindak\s*lanjut|komitmen(\s*penyelesaian)?)\s*:?\s*(.*)$/i);
+    if(h&&(/:/.test(p)||p.length<25)){
+      const judul=/^kendala/i.test(h[1])?'Kendala':/^komitmen/i.test(h[1])?'Komitmen Penyelesaian':'Action Perbaikan';
+      if(out.length)out.push('');out.push(`*${judul}* :`);if(h[3])out.push(h[3]);diBullet=false;continue}
     const b=t.match(/^[•\-*·▪–●◦]\s*(.+)$/);
     if(b&&!/^\*[^*]+\*/.test(t)){out.push('- '+b[1].trim());diBullet=true;continue}
     if(diBullet&&ind>0){if(/:$/.test(t)&&out[out.length-1].startsWith('- '))out[out.length-1]+=' '+t;else out.push('   ◦ '+t);continue}
