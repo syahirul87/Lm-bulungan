@@ -31,7 +31,7 @@ small{color:#666}
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
   <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
-  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v1)</small>
+  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v4)</small>
 </main>
 <script>
 {
@@ -40,8 +40,8 @@ const PIC={bambang:{nama:'Mas Bambang'},erlin:{nama:'Mas Erlin'},gandhi:{nama:'M
 const LM=[
  {nama:'Perolehan kWh P2TL di AP2T',sat:'kWh',t:4,r:5,c:6,pic:'bambang'},
  {nama:'Penggantian kWh Meter Tua/Rusak Gangguan',sat:'Plg',t:7,r:8,c:9,pic:'erlin'},
- {nama:'Gangguan Penyulang Permanen',sat:'Kali',t:10,r:11,c:12,pic:'gandhi'},
- {nama:'Gangguan Penyulang Temporer',sat:'Kali',t:13,r:14,c:15,pic:'gandhi'},
+ {nama:'Gangguan Penyulang Permanen',sat:'Kali',t:10,r:11,c:12,pic:'gandhi',turun:1,frasa:'dengan keterangan sbb'},
+ {nama:'Gangguan Penyulang Temporer',sat:'Kali',t:13,r:14,c:15,pic:'gandhi',turun:1},
  {nama:'Penambahan Jumlah Pelanggan',sat:'Plg',t:16,r:17,c:18,pic:'ferri'},
  {nama:'Penambahan Daya Tersambung',sat:'kVA',t:19,r:20,c:21,pic:'ferri'}];
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -112,11 +112,22 @@ async function bagikan(file,teks,cadangan){
   if(cadangan)location.href=cadangan;
 }
 const teksPengingat=(p,lms,h1)=>`Assalamu'alaikum ${PIC[p].nama}, izin mengingatkan untuk mengisi LM ${lms.map(l=>l.nama).join(' & ')} UP3 Bulungan tanggal ${tgl(h1)} di spreadsheet Dashboard UID Jaya ya (gambar terlampir). Terima kasih 🙏`;
+function kenaliLM(p){p=p.toLowerCase();
+  if(/temporer/.test(p))return 3;if(/^gangguan\b.*\d+\s*kali/.test(p)||/gangguan\s*(jtm|sktm|sutm)/.test(p))return 2;
+  if(/meter/.test(p))return 1;if(/permanen/.test(p))return 2;if(/temporer/.test(p))return 3;
+  if(/pelanggan|\bplg\b/.test(p))return 4;if(/kva|daya/.test(p))return 5;if(/p2tl|ap2t|kwh/.test(p))return 0;return -1}
+// pecah satu chat yang berisi beberapa LM ("Gap ...") menjadi bagian per LM (indeks di array LM)
+function pecah(teks,milik){const b={};let cur=milik;
+  for(const raw of teks.replace(/\r/g,'').split('\n')){const t=raw.trim(),p=t.replace(/[*_~]/g,'').replace(/^\s*\d+\s*[.)]\s*/,'').trim();
+    if(!/^([•\-·▪–●◦]|\*\s)/.test(t)&&/\bgap\b/i.test(p)){const k=kenaliLM(p);if(k>=0){cur=k;continue}}
+    if(!/^([•\-·▪–●◦]|\*\s)/.test(t)&&/^gangguan\b.*\d+\s*kali\s*:?$/i.test(p)){const k=kenaliLM(p);if(k>=0)cur=k}
+    (b[cur]=b[cur]||[]).push(raw)}
+  const h={};for(const k in b){const x=b[k].join('\n').trim();if(x)h[k]=x}return h}
 function rapikan(teks){
   const out=[];let diBullet=false;
   const LMKATA=/p2tl|ap2t|kwh\s*meter|meter\s*tua|penyulang|permanen|temporer|jumlah\s*pelanggan|penambahan\s*pelanggan|daya\s*tersambung/i;
   for(const raw of teks.replace(/\r/g,'').replace(/ /g,' ').split('\n')){
-    const ind=raw.replace(/\t/g,'    ').match(/^ */)[0].length, t=raw.trim();
+    const ind=raw.replace(/\t/g,'    ').match(/^ */)[0].length, t=raw.trim().replace(/[ \t]{2,}/g,' ');
     if(!t)continue;
     // versi polos: tanpa * _ ~ dan nomor depan, untuk mengenali judul
     const p=t.replace(/[*_~]/g,'').replace(/^\s*\d+\s*[.)]\s*/,'').trim();
@@ -126,6 +137,8 @@ function rapikan(teks){
     if(LMKATA.test(p)&&/sbb|detail effort/i.test(p))continue;
     // buang salam & penutup
     if(/^(assalamu|wa'?alaikum|yth\b|kepada\s*yth|bapak\s*(gm|sm)|ibu\s*sm|izin\s*menyampaikan|demikian|wassalam|terima\s*kasih|mohon\s*arahan)/i.test(p))continue;
+    if(/^((senin|selasa|rabu|kamis|jum'?at|sabtu|minggu),?\s*)?\d{1,2}[\s\/-]+(\d{1,2}|jan\w*|feb\w*|mar\w*|apr\w*|mei|jun\w*|jul\w*|agu\w*|sep\w*|okt\w*|nov\w*|des\w*)[\s\/-]+\d{2,4}$/i.test(p))continue;
+    if(/^gangguan\b.*\d+\s*kali\s*:?$/i.test(p)){if(out.length)out.push('');out.push(`*${p.replace(/\s*:$/,'')}* :`);diBullet=false;continue}
     const h=p.match(/^(kendala|action\s*perbaikan|action|tindak\s*lanjut|komitmen(\s*penyelesaian)?)\s*:?\s*(.*)$/i);
     if(h&&(/:/.test(p)||p.length<25)){
       const judul=/^kendala/i.test(h[1])?'Kendala':/^komitmen/i.test(h[1])?'Komitmen Penyelesaian':'Action Perbaikan';
@@ -139,11 +152,13 @@ function rapikan(teks){
 }
 function teksLaporan(c,h1,kendala){
   const now=new Date(), gaps=LM.filter(l=>persen(c[l.c])<100);
+  // satu chat PIC bisa berisi beberapa LM: kumpulkan bagian tiap LM dari semua kotak
+  const perLM={};gaps.forEach((l,j)=>{const h=pecah(kendala[j]||'',LM.indexOf(l));for(const k in h){(perLM[k]=perLM[k]||[]);if(!perLM[k].includes(h[k]))perLM[k].push(h[k])}});
   const blok=gaps.length?gaps.map((l,i)=>{
-    const gap=Number(c[l.t].v)-Number(c[l.r].v), g=Math.round(gap).toLocaleString('id-ID');
+    const gap=l.turun?Number(c[l.r].v)-Number(c[l.t].v):Number(c[l.t].v)-Number(c[l.r].v), g=Math.round(gap).toLocaleString('id-ID');
     // buang baris judul "Gap ... sbb" yang ikut tertempel dari chat PIC, supaya judul tidak dobel
-    const k=(kendala[i]||'').trim().replace(/^\s*(\d+[.)]\s*)?\*?\s*gap\b[^\n]*\n?/i,'').trim(); const kr=k?rapikan(k):'';
-    return `${i+1}. *${l.nama} - Gap ${g} ${l.sat} dengan detail effort sbb:*\n\n${kr||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
+    const k=(perLM[LM.indexOf(l)]||[]).join('\n').trim().replace(/^\s*(\d+[.)]\s*)?\*?\s*gap\b[^\n]*\n?/i,'').trim(); const kr=k?rapikan(k):'';
+    return `${i+1}. *${l.nama} - Gap ${g} ${l.sat} ${l.frasa||'dengan detail effort sbb'}:*\n\n${kr||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
   }).join('\n\n'):'Seluruh LM UP3 Bulungan tercapai ≥100% ✅';
   return `Assalamu'alaikum warahmatullahi wabarakatuh\n*Yth.*\n*Bapak GM*\n*Ibu SM Perencanaan*\n*Bapak SM Distribusi*\n*Bapak SM Konstruksi*\n*Bapak SM Niaga & Manajemen Pelanggan*\n\nIzin menyampaikan *LAPORAN LEAD MEASURE (LM) KINERJA DISTRIBUSI ${now.getFullYear()} UP3 BULUNGAN* sebagai berikut:\n🗓 ${HARI[now.getDay()]}, ${tgl(now)}\n✅ Hasil realisasi H-1 tanggal ${tgl(h1)}\n\n${blok}\n\nDemikian disampaikan, atas perhatiannya diucapkan terima kasih 🙏`;
 }
@@ -178,8 +193,16 @@ async function muat(){
   const gaps=LM.filter(l=>persen(c[l.c])<100), kendala=[];
   if(gaps.length){const d=document.createElement('div');d.className='card';
     d.innerHTML='<b>Kendala &amp; action dari PIC</b><br><small>Tempel chat PIC di kotak LM-nya (boleh dikosongkan).</small>';
-    gaps.forEach((l,i)=>{const lb=document.createElement('div');lb.style.cssText='margin-top:12px;font-weight:600;color:#00838f';lb.textContent=`${i+1}. ${l.nama} (PIC: ${PIC[l.pic].nama}), capaian ${tampil(c[l.c])}`;d.appendChild(lb);const t=document.createElement('textarea');t.placeholder='Tempel kendala & action dari '+PIC[l.pic].nama;t.oninput=()=>kendala[i]=t.value;d.appendChild(t);
-      const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;kendala[i]=x;bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
+    const kotak=[];
+    const bagi=i=>{const t=kotak[i].t;kendala[i]=t.value;const h=pecah(t.value,LM.indexOf(gaps[i])),ks=Object.keys(h).map(Number);
+      if(ks.length<2&&(ks.length==0||ks[0]==LM.indexOf(gaps[i])))return;
+      const pindah=[];for(const k of ks){const j=gaps.findIndex(g=>LM.indexOf(g)==k);if(j<0||j==i)continue;kotak[j].t.value=h[k];kendala[j]=h[k];pindah.push(LM[k].nama)}
+      t.value=h[LM.indexOf(gaps[i])]||'';kendala[i]=t.value;
+      if(pindah.length)kotak[i].n.textContent='↪ Bagian '+pindah.join(' & ')+' dipindah ke kotaknya sendiri.'};
+    gaps.forEach((l,i)=>{const lb=document.createElement('div');lb.style.cssText='margin-top:12px;font-weight:600;color:#00838f';lb.textContent=`${i+1}. ${l.nama} (PIC: ${PIC[l.pic].nama}), capaian ${tampil(c[l.c])}`;d.appendChild(lb);
+      const t=document.createElement('textarea');t.placeholder='Tempel kendala & action dari '+PIC[l.pic].nama;t.oninput=()=>kendala[i]=t.value;t.onpaste=()=>setTimeout(()=>bagi(i),0);t.onchange=()=>bagi(i);d.appendChild(t);
+      const n=document.createElement('small');n.style.cssText='display:block;color:#00838f';d.appendChild(n);kotak[i]={t,n};
+      const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;bagi(i);bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
       bt.style.marginTop='4px';d.appendChild(bt)});
     out.appendChild(d)}
   const d=document.createElement('div');d.className='card';
