@@ -31,7 +31,7 @@ small{color:#666}
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
   <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
-  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v4)</small>
+  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v6)</small>
 </main>
 <script>
 {
@@ -40,7 +40,7 @@ const PIC={bambang:{nama:'Mas Bambang'},erlin:{nama:'Mas Erlin'},gandhi:{nama:'M
 const LM=[
  {nama:'Perolehan kWh P2TL di AP2T',sat:'kWh',t:4,r:5,c:6,pic:'bambang'},
  {nama:'Penggantian kWh Meter Tua/Rusak Gangguan',sat:'Plg',t:7,r:8,c:9,pic:'erlin'},
- {nama:'Gangguan Penyulang Permanen',sat:'Kali',t:10,r:11,c:12,pic:'gandhi',turun:1,frasa:'dengan keterangan sbb'},
+ {nama:'Gangguan Penyulang Permanen',sat:'Kali',t:10,r:11,c:12,pic:'gandhi',turun:1},
  {nama:'Gangguan Penyulang Temporer',sat:'Kali',t:13,r:14,c:15,pic:'gandhi',turun:1},
  {nama:'Penambahan Jumlah Pelanggan',sat:'Plg',t:16,r:17,c:18,pic:'ferri'},
  {nama:'Penambahan Daya Tersambung',sat:'kVA',t:19,r:20,c:21,pic:'ferri'}];
@@ -158,7 +158,7 @@ function teksLaporan(c,h1,kendala){
     const gap=l.turun?Number(c[l.r].v)-Number(c[l.t].v):Number(c[l.t].v)-Number(c[l.r].v), g=Math.round(gap).toLocaleString('id-ID');
     // buang baris judul "Gap ... sbb" yang ikut tertempel dari chat PIC, supaya judul tidak dobel
     const k=(perLM[LM.indexOf(l)]||[]).join('\n').trim().replace(/^\s*(\d+[.)]\s*)?\*?\s*gap\b[^\n]*\n?/i,'').trim(); const kr=k?rapikan(k):'';
-    return `${i+1}. *${l.nama} - Gap ${g} ${l.sat} ${l.frasa||'dengan detail effort sbb'}:*\n\n${kr||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
+    return `*${i+1}. ${l.nama} - Gap ${g} ${l.sat}*\n\n${kr||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
   }).join('\n\n'):'Seluruh LM UP3 Bulungan tercapai ≥100% ✅';
   return `Assalamu'alaikum warahmatullahi wabarakatuh\n*Yth.*\n*Bapak GM*\n*Ibu SM Perencanaan*\n*Bapak SM Distribusi*\n*Bapak SM Konstruksi*\n*Bapak SM Niaga & Manajemen Pelanggan*\n\nIzin menyampaikan *LAPORAN LEAD MEASURE (LM) KINERJA DISTRIBUSI ${now.getFullYear()} UP3 BULUNGAN* sebagai berikut:\n🗓 ${HARI[now.getDay()]}, ${tgl(now)}\n✅ Hasil realisasi H-1 tanggal ${tgl(h1)}\n\n${blok}\n\nDemikian disampaikan, atas perhatiannya diucapkan terima kasih 🙏`;
 }
