@@ -31,7 +31,7 @@ small{color:#666}
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
   <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
-  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v6)</small>
+  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v7)</small>
 </main>
 <script>
 {
@@ -111,7 +111,7 @@ async function bagikan(file,teks,cadangan){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
   if(cadangan)location.href=cadangan;
 }
-const teksPengingat=(p,lms,h1)=>`Assalamu'alaikum ${PIC[p].nama}, izin mengingatkan untuk mengisi LM ${lms.map(l=>l.nama).join(' & ')} UP3 Bulungan tanggal ${tgl(h1)} di spreadsheet Dashboard UID Jaya ya (gambar terlampir). Terima kasih 🙏`;
+const teksPengingat=(p,lms,h1)=>`${PIC[p].nama}, bisa dibantu untuk LM ${lms.map(l=>l.nama).join(' & ')} masih kosong. Tks`;
 function kenaliLM(p){p=p.toLowerCase();
   if(/temporer/.test(p))return 3;if(/^gangguan\b.*\d+\s*kali/.test(p)||/gangguan\s*(jtm|sktm|sutm)/.test(p))return 2;
   if(/meter/.test(p))return 1;if(/permanen/.test(p))return 2;if(/temporer/.test(p))return 3;
