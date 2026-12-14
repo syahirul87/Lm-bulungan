@@ -31,7 +31,7 @@ small{color:#666}
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
   <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
-  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v7)</small>
+  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v8)</small>
 </main>
 <script>
 {
@@ -164,6 +164,32 @@ function teksLaporan(c,h1,kendala){
 }
 function tombol(label,fn,alt){const b=document.createElement('button');b.textContent=label;if(alt)b.className='alt';b.onclick=fn;return b}
 
+
+// ===== kotak kendala, isian disimpan sementara di HP (localStorage) per tanggal H-1 =====
+const kunci=(h1,k)=>`lmk-${h1.getFullYear()}-${h1.getMonth()+1}-${h1.getDate()}-${k}`;
+const simpan=(h1,k,v)=>{try{v?localStorage.setItem(kunci(h1,k),v):localStorage.removeItem(kunci(h1,k))}catch(e){}};
+const baca=(h1,k)=>{try{return localStorage.getItem(kunci(h1,k))||''}catch(e){return ''}};
+function bersihkanLama(h1){try{const pre=kunci(h1,'');for(let i=localStorage.length-1;i>=0;i--){const x=localStorage.key(i);if(x&&x.startsWith('lmk-')&&!x.startsWith(pre))localStorage.removeItem(x)}}catch(e){}}
+function kotakKendala(c,h1,gaps,kendala,catatan){
+  bersihkanLama(h1);
+  const d=document.createElement('div');d.className='card';
+  d.innerHTML='<b>Kendala &amp; action dari PIC</b><br><small>'+(catatan||'Tempel chat PIC di kotak LM-nya (boleh dikosongkan).')+'</small>';
+  const kotak=[];
+  const set=(i,v)=>{kendala[i]=v;simpan(h1,LM.indexOf(gaps[i]),v)};
+  const bagi=i=>{const t=kotak[i].t;set(i,t.value);const h=pecah(t.value,LM.indexOf(gaps[i])),ks=Object.keys(h).map(Number);
+    if(ks.length<2&&(ks.length==0||ks[0]==LM.indexOf(gaps[i])))return;
+    const pindah=[];for(const k of ks){if(k==LM.indexOf(gaps[i]))continue;const j=gaps.findIndex(g=>LM.indexOf(g)==k);
+      if(j>=0){kotak[j].t.value=h[k];set(j,h[k])}else simpan(h1,k,h[k]);pindah.push(LM[k].nama)}
+    t.value=h[LM.indexOf(gaps[i])]||'';set(i,t.value);
+    if(pindah.length)kotak[i].n.textContent='↪ Bagian '+pindah.join(' & ')+' dipindah ke kotaknya sendiri.'};
+  gaps.forEach((l,i)=>{const lb=document.createElement('div');lb.style.cssText='margin-top:12px;font-weight:600;color:#00838f';lb.textContent=`${i+1}. ${l.nama} (PIC: ${PIC[l.pic].nama}), capaian ${tampil(c[l.c])}`;d.appendChild(lb);
+    const t=document.createElement('textarea');t.placeholder='Tempel kendala & action dari '+PIC[l.pic].nama;t.value=baca(h1,LM.indexOf(l));kendala[i]=t.value;
+    t.oninput=()=>set(i,t.value);t.onpaste=()=>setTimeout(()=>bagi(i),0);t.onchange=()=>bagi(i);d.appendChild(t);
+    const n=document.createElement('small');n.style.cssText='display:block;color:#00838f';if(t.value)n.textContent='💾 Isian tersimpan dari sebelumnya.';d.appendChild(n);kotak[i]={t,n};
+    const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;bagi(i);bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
+    bt.style.marginTop='4px';d.appendChild(bt)});
+  return d;
+}
 async function muat(){
   out.innerHTML='';sub.textContent='Memuat data…';
   let c;try{c=await ambil()}catch(e){sub.textContent='Gagal memuat';out.innerHTML=`<div class="card miss">${esc(e.message)}</div>`;return}
@@ -185,26 +211,15 @@ async function muat(){
       d.appendChild(tombol(`Bagikan pengingat ke ${PIC[p].nama}`,()=>bagikan(img.file,teks,`https://wa.me/?text=${encodeURIComponent(teks)}`)));
       out.appendChild(d);
     }
+    const merah=LM.filter(l=>!kosong(c[l.r])&&persen(c[l.c])<100);
+    if(merah.length)out.appendChild(kotakKendala(c,h1,merah,[],'Isi dulu kendala LM yang sudah ada realisasinya. Isian disimpan di HP ini dan muncul lagi saat semua LM sudah lengkap.'));
     return;
   }
   const img=await gambar(c,h1,'Laporan Lead Measure (LM)');
   const k=document.createElement('div');k.className='card';
   k.innerHTML=`<div>✅ Isian lengkap.</div><img alt="Ringkasan LM" src="${img.url}">`;out.appendChild(k);
   const gaps=LM.filter(l=>persen(c[l.c])<100), kendala=[];
-  if(gaps.length){const d=document.createElement('div');d.className='card';
-    d.innerHTML='<b>Kendala &amp; action dari PIC</b><br><small>Tempel chat PIC di kotak LM-nya (boleh dikosongkan).</small>';
-    const kotak=[];
-    const bagi=i=>{const t=kotak[i].t;kendala[i]=t.value;const h=pecah(t.value,LM.indexOf(gaps[i])),ks=Object.keys(h).map(Number);
-      if(ks.length<2&&(ks.length==0||ks[0]==LM.indexOf(gaps[i])))return;
-      const pindah=[];for(const k of ks){const j=gaps.findIndex(g=>LM.indexOf(g)==k);if(j<0||j==i)continue;kotak[j].t.value=h[k];kendala[j]=h[k];pindah.push(LM[k].nama)}
-      t.value=h[LM.indexOf(gaps[i])]||'';kendala[i]=t.value;
-      if(pindah.length)kotak[i].n.textContent='↪ Bagian '+pindah.join(' & ')+' dipindah ke kotaknya sendiri.'};
-    gaps.forEach((l,i)=>{const lb=document.createElement('div');lb.style.cssText='margin-top:12px;font-weight:600;color:#00838f';lb.textContent=`${i+1}. ${l.nama} (PIC: ${PIC[l.pic].nama}), capaian ${tampil(c[l.c])}`;d.appendChild(lb);
-      const t=document.createElement('textarea');t.placeholder='Tempel kendala & action dari '+PIC[l.pic].nama;t.oninput=()=>kendala[i]=t.value;t.onpaste=()=>setTimeout(()=>bagi(i),0);t.onchange=()=>bagi(i);d.appendChild(t);
-      const n=document.createElement('small');n.style.cssText='display:block;color:#00838f';d.appendChild(n);kotak[i]={t,n};
-      const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;bagi(i);bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
-      bt.style.marginTop='4px';d.appendChild(bt)});
-    out.appendChild(d)}
+  if(gaps.length)out.appendChild(kotakKendala(c,h1,gaps,kendala));
   const d=document.createElement('div');d.className='card';
   d.appendChild(tombol('Bagikan laporan ke grup WhatsApp',()=>{const t=teksLaporan(c,h1,kendala);return bagikan(img.file,t,`https://wa.me/?text=${encodeURIComponent(t)}`)}));
   out.appendChild(d);
