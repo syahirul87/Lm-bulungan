@@ -201,7 +201,7 @@ async function isiDariInputLM(h1,gaps,kotak,set){
     for(const e of j.data.kendala){
       const i=gaps.findIndex(g=>LM.indexOf(g)===Number(e.indeks));if(i<0||!kotak[i])continue;
       const {t,n}=kotak[i];if(t.value.trim())continue;   // isian tempelan WA tidak ditimpa
-      const teks=`Kendala :\n${(e.kendala||'').trim()}\n\nAction Perbaikan :\n${(e.action||'').trim()}`;
+      const teks=(e.teks||'').trim()||`Kendala :\n${(e.kendala||'').trim()}\n\nAction Perbaikan :\n${(e.action||'').trim()}`;
       t.value=teks;set(i,teks);
       n.textContent=`📥 Diisi otomatis dari aplikasi Input LM${e.oleh?' oleh '+e.oleh:''}${e.waktu?' ('+e.waktu+')':''}. Boleh diedit atau diganti tempelan chat.`;
     }
