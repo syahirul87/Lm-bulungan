@@ -31,7 +31,7 @@ small{color:#666}
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
   <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
-  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 13 Des 2026 (v8)</small>
+  <small id="versi" style="display:block;margin-top:10px;color:#999">Versi halaman: 22 Des 2026 (v9)</small>
 </main>
 <script>
 {
@@ -188,7 +188,24 @@ function kotakKendala(c,h1,gaps,kendala,catatan){
     const n=document.createElement('small');n.style.cssText='display:block;color:#00838f';if(t.value)n.textContent='💾 Isian tersimpan dari sebelumnya.';d.appendChild(n);kotak[i]={t,n};
     const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;bagi(i);bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
     bt.style.marginTop='4px';d.appendChild(bt)});
+  isiDariInputLM(h1,gaps,kotak,set);
   return d;
+}
+// ===== kendala & action yang diisi PIC di aplikasi Input LM: isi otomatis kotak yang masih kosong =====
+const KENDALA_API='https://script.google.com/macros/s/AKfycbwnQE1YfcO_4FBb5vW2BCdeBgcnVdWUGAhg1R9JMfzuPocftPZcgLVnjPuLOxxnp8mi/exec?baca=lmb-495b7d6bb37b';
+async function isiDariInputLM(h1,gaps,kotak,set){
+  try{
+    const tg=`${h1.getFullYear()}-${String(h1.getMonth()+1).padStart(2,'0')}-${String(h1.getDate()).padStart(2,'0')}`;
+    const r=await fetch(`${KENDALA_API}&tanggal=${tg}&t=${Date.now()}`);const j=await r.json();
+    if(!j||!j.ok||!j.data||j.data.tanggal!==tg||!Array.isArray(j.data.kendala))return;
+    for(const e of j.data.kendala){
+      const i=gaps.findIndex(g=>LM.indexOf(g)===Number(e.indeks));if(i<0||!kotak[i])continue;
+      const {t,n}=kotak[i];if(t.value.trim())continue;   // isian tempelan WA tidak ditimpa
+      const teks=`Kendala :\n${(e.kendala||'').trim()}\n\nAction Perbaikan :\n${(e.action||'').trim()}`;
+      t.value=teks;set(i,teks);
+      n.textContent=`📥 Diisi otomatis dari aplikasi Input LM${e.oleh?' oleh '+e.oleh:''}${e.waktu?' ('+e.waktu+')':''}. Boleh diedit atau diganti tempelan chat.`;
+    }
+  }catch(e){}   // gagal ambil: diamkan, cara tempel chat tetap jalan
 }
 async function muat(){
   out.innerHTML='';sub.textContent='Memuat data…';
